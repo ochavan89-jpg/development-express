@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken')
 const { pool } = require('../config/db')
 
+const isDemoMode = () => process.env.NODE_ENV !== 'production' || process.env.DEMO_MODE === 'true'
+const jwtSecret = () => process.env.JWT_SECRET || (isDemoMode() ? 'devexpress_fallback_secret' : null)
+
 const protect = async (req, res, next) => {
   try {
     const auth = req.headers.authorization
@@ -8,9 +11,12 @@ const protect = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'No token provided' })
     }
     const token = auth.split(' ')[1]
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const secret = jwtSecret()
+    if (!secret) {
+      return res.status(500).json({ success: false, message: 'JWT secret is not configured' })
+    }
+    const decoded = jwt.verify(token, secret)
 
-    // Try DB, fallback to token payload for demo mode
     try {
       const { rows } = await pool.query(
         'SELECT id, username, email, role, full_name, phone, is_active FROM de_users WHERE id = $1',
@@ -20,8 +26,11 @@ const protect = async (req, res, next) => {
         return res.status(401).json({ success: false, message: 'User not found or inactive' })
       }
       req.user = rows[0]
-    } catch {
-      // Demo fallback — use token payload directly
+    } catch (err) {
+      if (!isDemoMode()) {
+        return res.status(503).json({ success: false, message: 'Authentication store unavailable' })
+      }
+      // Demo fallback is only for local/demo environments.
       req.user = { id: decoded.id, username: decoded.username, role: decoded.role, full_name: decoded.full_name, email: decoded.email }
     }
     next()

@@ -1,6 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import Layout from "./components/Layout/Layout";
 import Login from "./pages/Login";
@@ -12,6 +12,16 @@ import Operators from "./pages/Operators";
 import Bookings from "./pages/Bookings";
 import Users from "./pages/Users";
 
+function ProtectedLayout() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>Loading...</div>;
+  }
+
+  return user ? <Layout /> : <Navigate to="/login" replace />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -19,9 +29,10 @@ export default function App() {
         <Toaster position="bottom-right" />
 
         <Routes>
-          <Route path="/" element={<Login />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<Login />} />
 
-          <Route element={<Layout />}>
+          <Route element={<ProtectedLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/machines" element={<Machines />} />
             <Route path="/wallet" element={<Wallet />} />
