@@ -13,9 +13,17 @@ const DEMO_USERS = [
 ]
 const DEMO_PASSWORDS = { admin:'admin123', owner:'owner123', client:'client123', operator:'operator123' }
 
+const isDemoMode = () => process.env.DEMO_MODE === 'true'
+const requiresProductionSecret = () => process.env.NODE_ENV === 'production' && !isDemoMode()
+const jwtSecret = () => {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET
+  if (requiresProductionSecret()) throw new Error('JWT_SECRET is required in production')
+  return 'devexpress_fallback_secret'
+}
+
 const signToken = (user) => jwt.sign(
   { id: user.id, username: user.username, role: user.role, full_name: user.full_name, email: user.email },
-  process.env.JWT_SECRET || 'devexpress_fallback_secret',
+  jwtSecret(),
   { expiresIn: process.env.JWT_EXPIRE || '7d' }
 )
 
@@ -37,8 +45,10 @@ router.post('/login', async (req, res) => {
         user = rows[0]
         passwordMatch = await bcrypt.compare(password, user.password_hash)
       }
-    } catch {
-      // Demo mode fallback
+    } catch (err) {
+      if (process.env.NODE_ENV === 'production' && !isDemoMode()) {
+        return res.status(503).json({ success:false, message:'Authentication temporarily unavailable' })
+      }
       user = DEMO_USERS.find(u => u.username === username)
       passwordMatch = user && DEMO_PASSWORDS[username] === password
     }
@@ -62,10 +72,11 @@ router.post('/login', async (req, res) => {
 // ─── POST /api/auth/register ─────────────────────────────────────────────────
 router.post('/register', async (req, res) => {
   try {
-    const { username, email, password, full_name, phone, role = 'client', company_name } = req.body
+    const { username, email, password, full_name, phone, company_name } = req.body
     if (!username || !email || !password || !full_name) {
       return res.status(400).json({ success:false, message:'Required fields missing' })
     }
+    const role = 'client'
     const hash = await bcrypt.hash(password, parseInt(process.env.BCRYPT_SALT_ROUNDS || '10'))
     const { rows } = await pool.query(
       `INSERT INTO de_users (username,email,password_hash,full_name,phone,role,company_name)
