@@ -1,11 +1,18 @@
 import axios from "axios";
 
 // ===============================
-// 🔥 Base URL (Render production)
+// 🔥 Base URL
 // ===============================
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  "https://development-express-api.onrender.com/api";
+const DEFAULT_API_BASE_URL = import.meta.env.PROD
+  ? "https://development-express-api.onrender.com/api"
+  : "/api";
+
+const normalizeApiBaseUrl = (url) => {
+  const trimmed = (url || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+  return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
+};
+
+const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_URL);
 
 // ===============================
 // 🚀 Axios Instance
@@ -20,7 +27,7 @@ const api = axios.create({
 // ===============================
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem("de_token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -36,8 +43,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/login";
+      localStorage.removeItem("de_token");
+      if (window.location.pathname !== "/") {
+        window.location.href = "/";
+      }
     }
     return Promise.reject(error);
   }
@@ -55,21 +64,31 @@ export const authAPI = {
 // 📊 Dashboard API
 // ===============================
 export const dashboardAPI = {
-  getStats: () => api.get("/dashboard"),
+  getAdmin: () => api.get("/dashboard/admin"),
+  getOwner: () => api.get("/dashboard/owner"),
+  getClient: () => api.get("/dashboard/client"),
+  getOperator: () => api.get("/dashboard/operator"),
+  getStats: () => api.get("/dashboard/admin"),
 };
 
 // ===============================
 // 🚨 Alerts API
 // ===============================
 export const alertAPI = {
-  getAll: () => api.get("/alerts"),
+  getAll: (params) => api.get("/alerts", { params }),
+  markRead: (id) => api.put(`/alerts/${id}/read`),
+  resolve: (id) => api.put(`/alerts/${id}/resolve`),
 };
 
 // ===============================
 // ⚙️ Machines API
 // ===============================
 export const machinesAPI = {
-  getAll: () => api.get("/machines"),
+  getAll: (params) => api.get("/machines", { params }),
+  getById: (id) => api.get(`/machines/${id}`),
+  create: (data) => api.post("/machines", data),
+  update: (id, data) => api.put(`/machines/${id}`, data),
+  delete: (id) => api.delete(`/machines/${id}`),
 };
 
 // ===============================
@@ -77,13 +96,31 @@ export const machinesAPI = {
 // ===============================
 export const usersAPI = {
   getAll: () => api.get("/users"),
+  update: (id, data) => api.put(`/users/${id}`, data),
+  delete: (id) => api.delete(`/users/${id}`),
 };
 
 // ===============================
 // 💰 Wallet API
 // ===============================
 export const walletAPI = {
-  getAll: () => api.get("/wallet"),
+  getBalance: () => api.get("/wallet/balance"),
+  getAllBalances: () => api.get("/wallet/all-balances"),
+  getTransactions: (params) => api.get("/wallet/transactions", { params }),
+  recharge: (data) => api.post("/wallet/recharge", data),
+};
+
+export const bookingsAPI = {
+  getAll: (params) => api.get("/bookings", { params }),
+  create: (data) => api.post("/bookings", data),
+  complete: (id, data) => api.put(`/bookings/${id}/complete`, data),
+  cancel: (id) => api.put(`/bookings/${id}/cancel`),
+};
+
+export const attendanceAPI = {
+  getAll: () => api.get("/attendance"),
+  punchIn: (data) => api.post("/attendance/punch-in", data),
+  punchOut: (id) => api.put(`/attendance/${id}/punch-out`),
 };
 
 export default api;
