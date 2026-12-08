@@ -29,6 +29,18 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 
 /* ===============================
+   API Routes
+================================ */
+app.use("/api/auth", require("./routes/auth"));
+app.use("/api/dashboard", require("./routes/dashboard"));
+app.use("/api/machines", require("./routes/machines"));
+app.use("/api/users", require("./routes/users"));
+app.use("/api/wallet", require("./routes/wallet"));
+app.use("/api/bookings", require("./routes/bookings"));
+app.use("/api/attendance", require("./routes/attendance"));
+app.use("/api/alerts", require("./routes/alerts"));
+
+/* ===============================
    Health Route
 ================================ */
 app.get("/api/health", (req, res) => {
@@ -37,13 +49,6 @@ app.get("/api/health", (req, res) => {
     message: "🚀 DEVELOPMENT EXPRESS API RUNNING",
   });
 });
-
-/* ===============================
-   Auth Routes (example)
-   👉 तुझा auth.js असेल तर ठेव
-================================ */
-// const authRoutes = require("./routes/auth");
-// app.use("/api/auth", authRoutes);
 
 /* ===============================
    Root Route
@@ -57,9 +62,13 @@ app.get("/", (req, res) => {
 ================================ */
 const PORT = process.env.PORT || 10000;
 
-app.listen(PORT, () => {
-  console.log("=================================");
-  console.log("🚀 DEVELOPMENT EXPRESS API SERVER");
-  console.log(`🌐 Server running on port ${PORT}`);
-  console.log("=================================");
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log("=================================");
+    console.log("🚀 DEVELOPMENT EXPRESS API SERVER");
+    console.log(`🌐 Server running on port ${PORT}`);
+    console.log("=================================");
+  });
+}
+
+module.exports = app;
