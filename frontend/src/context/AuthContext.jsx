@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import api from '../services/api'
+import api, { authAPI } from '../services/api'
 
 const Ctx = createContext(null)
 
@@ -11,7 +11,7 @@ export function AuthProvider({ children }) {
     const t = localStorage.getItem('de_token')
     if (t) {
       api.defaults.headers.common['Authorization'] = `Bearer ${t}`
-      api.get('/auth/profile')
+      authAPI.profile()
         .then(r => setUser(r.data.data))
         .catch(() => { localStorage.removeItem('de_token'); delete api.defaults.headers.common['Authorization'] })
         .finally(() => setLoading(false))
@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = async (username, password) => {
-    const r = await api.post('/auth/login', { username, password })
+    const r = await authAPI.login({ username, password })
     const { token, user: u } = r.data.data
     localStorage.setItem('de_token', token)
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`
