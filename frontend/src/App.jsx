@@ -1,6 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import Layout from "./components/Layout/Layout";
 import Login from "./pages/Login";
@@ -12,6 +12,26 @@ import Operators from "./pages/Operators";
 import Bookings from "./pages/Bookings";
 import Users from "./pages/Users";
 
+function LoadingScreen() {
+  return (
+    <div style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", background:"var(--navy)", color:"var(--gold)", letterSpacing:2 }}>
+      LOADING...
+    </div>
+  );
+}
+
+function LoginRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  return user ? <Navigate to="/dashboard" replace /> : <Login />;
+}
+
+function ProtectedLayout() {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  return user ? <Layout /> : <Navigate to="/login" replace />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -19,9 +39,10 @@ export default function App() {
         <Toaster position="bottom-right" />
 
         <Routes>
-          <Route path="/" element={<Login />} />
+          <Route path="/" element={<LoginRoute />} />
+          <Route path="/login" element={<LoginRoute />} />
 
-          <Route element={<Layout />}>
+          <Route element={<ProtectedLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/machines" element={<Machines />} />
             <Route path="/wallet" element={<Wallet />} />
@@ -30,6 +51,7 @@ export default function App() {
             <Route path="/bookings" element={<Bookings />} />
             <Route path="/users" element={<Users />} />
           </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
       </BrowserRouter>
